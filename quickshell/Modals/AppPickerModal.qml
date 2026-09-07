@@ -26,6 +26,7 @@ DModal {
     property var rememberMimeTypes: []
     property bool rememberChoice: false
     property bool targetCopied: false
+    property bool showAllApplications: false
     property var mimeMatchedAppIds: []
     property var mimeMatchedRawIds: []
 
@@ -48,6 +49,7 @@ DModal {
         searchQuery = "";
         selectedIndex = 0;
         keyboardNavigationActive = false;
+        showAllApplications = false;
     }
 
     onOpened: {
@@ -55,6 +57,7 @@ DModal {
         editableTargetData = targetData;
         targetCopied = false;
         rememberChoice = false;
+        showAllApplications = false;
         fetchMimeMatches();
         updateApplicationList();
         selectedIndex = 0;
@@ -128,7 +131,7 @@ DModal {
                 }
             }
 
-            const include = (!hasCategoryFilter && !hasMime) || mimeMatch || categoryMatch;
+            const include = root.showAllApplications || (!hasCategoryFilter && !hasMime) || mimeMatch || categoryMatch;
             if (!include)
                 continue;
 
@@ -407,6 +410,9 @@ DModal {
                         if (root.mimeType && root.mimeType.length > 0) {
                             usedHeight += 36 + Theme.spacingS;
                         }
+                        if (root.mimeType.length > 0 || root.categoryFilter.length > 0) {
+                            usedHeight += 36 + Theme.spacingS;
+                        }
                         return parent.height - usedHeight;
                     }
                     radius: Theme.cornerRadius
@@ -578,6 +584,26 @@ DModal {
                         iconColor: root.targetCopied ? Theme.primary : Theme.surfaceText
                         tooltipText: I18n.tr("Copy target (%1)", "app picker copy target button tooltip").arg("Ctrl+Shift+C")
                         onClicked: root.copyEditableTarget()
+                    }
+                }
+
+                Item {
+                    width: parent.width
+                    height: 36
+                    visible: root.mimeType.length > 0 || root.categoryFilter.length > 0
+
+                    DankToggle {
+                        anchors.left: parent.left
+                        anchors.leftMargin: Theme.spacingM
+                        anchors.right: parent.right
+                        anchors.rightMargin: Theme.spacingM
+                        anchors.verticalCenter: parent.verticalCenter
+                        checked: root.showAllApplications
+                        text: I18n.tr("Show all applications")
+                        onToggled: checked => {
+                            root.showAllApplications = checked;
+                            updateApplicationList();
+                        }
                     }
                 }
 
