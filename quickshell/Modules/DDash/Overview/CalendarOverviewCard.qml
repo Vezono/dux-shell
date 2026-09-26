@@ -488,6 +488,19 @@ Card {
                         delegate: EventRow {}
                     }
                 }
+
+                StyledText {
+                    anchors.top: parent.top
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.topMargin: Theme.spacingL
+                    width: parent.width - Theme.spacingL * 2
+                    visible: !root.hasEvents
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    text: CalendarService.calendarAvailable ? I18n.tr("No events on this day") : I18n.tr("No calendar connected — add one in Settings → Calendar")
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.surfaceVariantText
+                }
             }
 
             DTextField {

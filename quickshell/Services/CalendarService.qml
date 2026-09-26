@@ -27,7 +27,7 @@ Singleton {
         }
     }
 
-    readonly property bool calendarAvailable: activeBackend !== "none"
+    readonly property bool calendarAvailable: activeBackend !== "none" || googleBackend.hasAccounts
     readonly property bool isDankActive: activeBackend === "dankcal"
     readonly property bool canCreateEvents: isDankActive && dankBackend.connected
     property bool khalAvailable: true // compatibility alias - calendar card UI gate
@@ -37,6 +37,7 @@ Singleton {
     readonly property bool dankNeedsLaunch: backendPref === "dankcal" && !dankBackend.connected && !dankBackend.socketFound
 
     property var calendars: dankBackend.calendars
+    readonly property alias google: googleBackend
     property var eventsByDate: ({})
     property var taskEventsByDate: ({})
     property var localTasks: ({})
@@ -70,6 +71,14 @@ Singleton {
             if (connected && root._rangeSet)
                 root.loadEvents(root.lastStartDate, root.lastEndDate);
         }
+    }
+
+    // Additive, independent of activeBackend/backendPref: Google accounts
+    // are always merged in when connected, alongside whichever khal/dankcal
+    // backend (if any) is also active.
+    CalendarGoogleBackend {
+        id: googleBackend
+        onEventsByDateChanged: root.mergeEvents()
     }
 
     function loadEvents(startDate, endDate) {
@@ -107,7 +116,8 @@ Singleton {
     }
 
     function writableCalendars() {
-        return isDankActive ? dankBackend.writableCalendars() : [];
+        const base = isDankActive ? dankBackend.writableCalendars() : [];
+        return base.concat(googleBackend.writableCalendars());
     }
 
     function defaultCalendar() {
@@ -119,6 +129,10 @@ Singleton {
     }
 
     function createEvent(fields, callback) {
+        if (googleBackend.isGoogleId(fields.calendarId)) {
+            googleBackend.createEvent(fields, callback);
+            return;
+        }
         if (isDankActive) {
             dankBackend.createEvent(fields, callback);
             return;
@@ -130,6 +144,10 @@ Singleton {
     }
 
     function updateEvent(id, fields, callback) {
+        if (googleBackend.isGoogleId(id)) {
+            googleBackend.updateEvent(id, fields, callback);
+            return;
+        }
         if (isDankActive) {
             dankBackend.updateEvent(id, fields, callback);
             return;
@@ -141,6 +159,10 @@ Singleton {
     }
 
     function deleteEvent(id, callback) {
+        if (googleBackend.isGoogleId(id)) {
+            googleBackend.deleteEvent(id, callback);
+            return;
+        }
         if (isDankActive) {
             dankBackend.deleteEvent(id, callback);
             return;
@@ -354,6 +376,7 @@ Singleton {
         for (let dateKey in backendEvents)
             merged[dateKey] = [].concat(backendEvents[dateKey]);
 
+        _mergeInto(merged, googleBackend.eventsByDate);
         _mergeInto(merged, root.taskEventsByDate);
         if (isDankActive)
             _mergeInto(merged, dankBackend.tasksByDate);
