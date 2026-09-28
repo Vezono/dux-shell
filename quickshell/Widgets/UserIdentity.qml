@@ -45,7 +45,7 @@ Item {
     readonly property string detailsText: [showHostname ? UserInfoService.hostname : "", showCompositor ? compositorName : ""].filter(text => text !== "").join(" · ")
     readonly property string uptimeText: {
         const prefix = I18n.tr("up", "uptime prefix, e.g. 'up 4h 2m'");
-        return DgopService.shortUptime ? prefix + DgopService.shortUptime.slice(2) : prefix;
+        return DgopService.shortUptime ? prefix + DgopService.shortUptime : prefix;
     }
     readonly property string avatarSource: PortalService.profileImageUrl
 

@@ -1019,23 +1019,28 @@ Singleton {
         const hours = Math.floor((seconds % 86400) / 3600);
         const minutes = Math.floor((seconds % 3600) / 60);
 
+        // Prefix-free: consumers that want the "up"/"working for" prefix
+        // add their own I18n.tr("up", ...) so they can control where it
+        // goes, rather than this string baking one language's word order
+        // in and forcing every caller to strip a fixed-length ASCII
+        // prefix (which silently corrupts non-ASCII translations).
         const parts = [];
         if (days > 0)
-            parts.push(`${days} day${days === 1 ? "" : "s"}`);
+            parts.push(I18n.tr(days === 1 ? "%1 day" : "%1 days", "uptime duration").arg(days));
         if (hours > 0)
-            parts.push(`${hours} hour${hours === 1 ? "" : "s"}`);
+            parts.push(I18n.tr(hours === 1 ? "%1 hour" : "%1 hours", "uptime duration").arg(hours));
         if (minutes > 0)
-            parts.push(`${minutes} minute${minutes === 1 ? "" : "s"}`);
+            parts.push(I18n.tr(minutes === 1 ? "%1 minute" : "%1 minutes", "uptime duration").arg(minutes));
 
-        uptime = parts.length > 0 ? `up ${parts.join(", ")}` : `up ${seconds} seconds`;
+        uptime = parts.length > 0 ? parts.join(", ") : I18n.tr(seconds === 1 ? "%1 second" : "%1 seconds", "uptime duration").arg(seconds);
 
-        var shortStr = "up";
+        var shortStr = "";
         if (days > 0)
-            shortStr += ` ${days}d`;
+            shortStr += ` ${I18n.tr("%1d", "uptime short form, e.g. '2d'").arg(days)}`;
         if (hours > 0)
-            shortStr += ` ${hours}h`;
+            shortStr += ` ${I18n.tr("%1h", "uptime short form, e.g. '4h'").arg(hours)}`;
         if (minutes > 0)
-            shortStr += ` ${minutes}m`;
+            shortStr += ` ${I18n.tr("%1m", "uptime short form, e.g. '2m'").arg(minutes)}`;
         shortUptime = shortStr;
     }
 
