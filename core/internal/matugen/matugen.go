@@ -82,6 +82,7 @@ var templateRegistry = []TemplateDef{
 	{ID: "vscode", Kind: TemplateKindVSCode},
 	{ID: "emacs", Commands: []string{"emacs"}, ConfigFile: "emacs.toml", Kind: TemplateKindEmacs},
 	{ID: "zed", Commands: []string{"zed", "zeditor", "zedit"}, ConfigFile: "zed.toml"},
+	{ID: "fuzzel", Commands: []string{"fuzzel"}, ConfigFile: "fuzzel.toml"},
 }
 
 var (

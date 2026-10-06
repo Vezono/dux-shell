@@ -1,0 +1,3 @@
+[templates.dmsfuzzel]
+input_path = 'SHELL_DIR/matugen/templates/fuzzel.ini'
+output_path = 'CONFIG_DIR/fuzzel/dank-colors.ini'
