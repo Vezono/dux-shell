@@ -592,7 +592,7 @@ DModal {
                     height: 36
                     visible: root.mimeType.length > 0 || root.categoryFilter.length > 0
 
-                    DankToggle {
+                    DToggle {
                         anchors.left: parent.left
                         anchors.leftMargin: Theme.spacingM
                         anchors.right: parent.right
