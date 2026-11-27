@@ -1842,7 +1842,7 @@ Singleton {
         if (typeof SettingsData !== "undefined") {
             const skipTemplates = [];
             if (!SettingsData.runDmsMatugenTemplates) {
-                skipTemplates.push("gtk", "nvim", "niri", "qt5ct", "qt6ct", "qtengine", "fcitx5", "firefox", "pywalfox", "zenbrowser", "vesktop", "vencord", "equibop", "ghostty", "kitty", "foot", "alacritty", "wezterm", "dgop", "kcolorscheme", "vscode", "emacs", "zed");
+                skipTemplates.push("gtk", "nvim", "niri", "qt5ct", "qt6ct", "qtengine", "fcitx5", "firefox", "pywalfox", "zenbrowser", "vesktop", "vencord", "equibop", "ghostty", "kitty", "foot", "alacritty", "wezterm", "dgop", "kcolorscheme", "vscode", "emacs", "zed", "telegram", "steam", "spotify");
             } else {
                 if (!SettingsData.matugenTemplateGtk)
                     skipTemplates.push("gtk");
@@ -1894,6 +1894,12 @@ Singleton {
                     skipTemplates.push("emacs");
                 if (!SettingsData.matugenTemplateZed)
                     skipTemplates.push("zed");
+                if (!SettingsData.matugenTemplateTelegram)
+                    skipTemplates.push("telegram");
+                if (!SettingsData.matugenTemplateSteam)
+                    skipTemplates.push("steam");
+                if (!SettingsData.matugenTemplateSpotify)
+                    skipTemplates.push("spotify");
             }
             if (skipTemplates.length > 0) {
                 args.push("--skip-templates", skipTemplates.join(","));

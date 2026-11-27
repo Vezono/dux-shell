@@ -16,6 +16,7 @@ import (
 	"github.com/duxlabs-dev/dux-shell/core/internal/log"
 	"github.com/duxlabs-dev/dux-shell/core/internal/matugen"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/apppicker"
+	"github.com/duxlabs-dev/dux-shell/core/internal/server/apptheme"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/bluez"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/brightness"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/clipboard"
@@ -87,6 +88,7 @@ var brightnessManager *brightness.Manager
 var wlrOutputManager *wlroutput.Manager
 var evdevManager *evdev.Manager
 var deadkeysManager *deadkeys.Manager
+var appThemeManager *apptheme.Manager
 var rfkillManager *rfkill.Manager
 var clipboardManager *clipboard.Manager
 var dbusManager *serverDbus.Manager
@@ -1005,6 +1007,9 @@ func cleanupManagers() {
 	if deadkeysManager != nil {
 		deadkeysManager.Close()
 	}
+	if appThemeManager != nil {
+		appThemeManager.Close()
+	}
 	if evdevManager != nil {
 		evdevManager.Close()
 	}
@@ -1528,6 +1533,19 @@ func (s *Server) Serve(printDocs bool) error {
 			return
 		}
 		notifyCapabilityChange()
+	}()
+
+	go func() {
+		apps := apptheme.Apps()
+		if len(apps) == 0 {
+			return
+		}
+		manager, err := apptheme.NewManager(apps...)
+		if err != nil {
+			log.Debugf("App themes unavailable: %v", err)
+			return
+		}
+		appThemeManager = manager
 	}()
 
 	go func() {

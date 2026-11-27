@@ -43,6 +43,8 @@ const (
 	TemplateKindGTK
 	TemplateKindVSCode
 	TemplateKindEmacs
+	TemplateKindTelegram
+	TemplateKindLive
 )
 
 type TemplateDef struct {
@@ -83,6 +85,9 @@ var templateRegistry = []TemplateDef{
 	{ID: "emacs", Commands: []string{"emacs"}, ConfigFile: "emacs.toml", Kind: TemplateKindEmacs},
 	{ID: "zed", Commands: []string{"zed", "zeditor", "zedit"}, ConfigFile: "zed.toml"},
 	{ID: "fuzzel", Commands: []string{"fuzzel"}, ConfigFile: "fuzzel.toml"},
+	{ID: "telegram", Commands: []string{"Telegram", "telegram-desktop"}, Flatpaks: []string{"org.telegram.desktop"}, Kind: TemplateKindTelegram},
+	{ID: "steam", Commands: []string{"steam"}, Kind: TemplateKindLive},
+	{ID: "spotify", Commands: []string{"spotify"}, Kind: TemplateKindLive},
 }
 
 var (
@@ -529,6 +534,8 @@ func buildOnce(opts *Options) (bool, error) {
 		return false, err
 	}
 	signalTerminals(opts)
+	syncTelegramTheme(opts, primaryDark, primaryLight)
+	syncAppThemes(opts)
 
 	// Before the gate: a newly picked icon theme needs its overlay even when the colors did not move.
 	iconTheme, regenerated := syncIconFolders(opts)
@@ -798,6 +805,8 @@ output_path = '%s'
 			for _, editor := range vscodeEditors {
 				appendVSCodeConfig(cfgFile, editor.name, editor.extensionsDir(homeDir), opts.ShellDir)
 			}
+		case TemplateKindTelegram, TemplateKindLive:
+			// Rendered by syncTelegramTheme and syncAppThemes, not by matugen.
 		case TemplateKindEmacs:
 			if utils.EmacsConfigDir() != "" {
 				appendConfig(opts, cfgFile, tmpl.Commands, tmpl.Flatpaks, tmpl.ConfigDirs, tmpl.ConfigFile)

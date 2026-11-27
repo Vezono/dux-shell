@@ -1460,6 +1460,18 @@ var LOCAL_SPEC = {
     matugenTemplateZed: {
         def: true
     },
+    matugenTemplateTelegram: {
+        def: true,
+        onChange: "regenSystemThemes"
+    },
+    matugenTemplateSteam: {
+        def: false,
+        onChange: "regenSystemThemes"
+    },
+    matugenTemplateSpotify: {
+        def: false,
+        onChange: "regenSystemThemes"
+    },
     matugenTemplateNeovimSettings: {
         def: {
             dark: {

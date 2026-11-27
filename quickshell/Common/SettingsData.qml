@@ -887,6 +887,9 @@ Singleton {
     property bool matugenTemplateVscode: Spec.SPEC.matugenTemplateVscode.def
     property bool matugenTemplateEmacs: Spec.SPEC.matugenTemplateEmacs.def
     property bool matugenTemplateZed: Spec.SPEC.matugenTemplateZed.def
+    property bool matugenTemplateTelegram: Spec.SPEC.matugenTemplateTelegram.def
+    property bool matugenTemplateSteam: Spec.SPEC.matugenTemplateSteam.def
+    property bool matugenTemplateSpotify: Spec.SPEC.matugenTemplateSpotify.def
 
     property var matugenTemplateNeovimSettings: Spec.SPEC.matugenTemplateNeovimSettings.def
     property bool matugenTemplateNeovimSetBackground: Spec.SPEC.matugenTemplateNeovimSetBackground.def

@@ -576,6 +576,42 @@ Item {
                     checked: SettingsData.matugenTemplateZed
                     onToggled: checked => SettingsData.set("matugenTemplateZed", checked)
                 }
+
+                SettingsToggleRow {
+                    enabled: SettingsData.runDmsMatugenTemplates
+                    tab: "theme"
+                    tags: ["matugen", "telegram", "template"]
+                    settingKey: "matugenTemplateTelegram"
+                    text: "Telegram"
+                    description: root.getTemplateDescription("telegram", I18n.tr("Writes dms.tdesktop-theme to Telegram's data folder", "telegram matugen template description"))
+                    descriptionColor: root.getTemplateDescriptionColor("telegram")
+                    checked: SettingsData.matugenTemplateTelegram
+                    onToggled: checked => SettingsData.set("matugenTemplateTelegram", checked)
+                }
+
+                SettingsToggleRow {
+                    enabled: SettingsData.runDmsMatugenTemplates
+                    tab: "theme"
+                    tags: ["matugen", "steam", "template"]
+                    settingKey: "matugenTemplateSteam"
+                    text: "Steam"
+                    description: root.getTemplateDescription("steam", I18n.tr("Recolors Steam live through its local debugging port; restart Steam once after turning it on", "steam matugen template description"))
+                    descriptionColor: root.getTemplateDescriptionColor("steam")
+                    checked: SettingsData.matugenTemplateSteam
+                    onToggled: checked => SettingsData.set("matugenTemplateSteam", checked)
+                }
+
+                SettingsToggleRow {
+                    enabled: SettingsData.runDmsMatugenTemplates
+                    tab: "theme"
+                    tags: ["matugen", "spotify", "template"]
+                    settingKey: "matugenTemplateSpotify"
+                    text: "Spotify"
+                    description: root.getTemplateDescription("spotify", I18n.tr("Recolors Spotify live through its local debugging port; restart Spotify once after turning it on", "spotify matugen template description"))
+                    descriptionColor: root.getTemplateDescriptionColor("spotify")
+                    checked: SettingsData.matugenTemplateSpotify
+                    onToggled: checked => SettingsData.set("matugenTemplateSpotify", checked)
+                }
             }
         }
     }
