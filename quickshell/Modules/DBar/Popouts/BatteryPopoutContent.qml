@@ -5,6 +5,7 @@ import QtQuick.Window
 import Quickshell
 import Quickshell.Services.UPower
 import qs.Common
+import qs.Modules.ControlCenter.Widgets
 import qs.Modules.Settings.Widgets
 import qs.Services
 import qs.DCommon.Widgets
@@ -14,9 +15,57 @@ Item {
 
     property bool active: false
     property bool batteryRefHeld: false
+    property bool processRefHeld: false
+    property bool gpuPowerRefHeld: false
     property real contentPadding: PopoutMetrics.contentPadding
     readonly property var historyDevice: BatteryService.usePreferred ? BatteryService.preferredDevice : BatteryService.device
     readonly property bool multipleBatteries: !BatteryService.usePreferred && BatteryService.batteries.length > 1
+    readonly property bool powerConsumersEnabled: active && BatteryService.batteryAvailable
+    readonly property bool showPowerConsumers: BatteryService.batteryAvailable && !BatteryService.isCharging && Math.abs(BatteryService.signedChangeRate) > 0.05
+    readonly property var powerConsumers: {
+        if (!showPowerConsumers)
+            return [];
+        const totalWatts = Math.abs(BatteryService.signedChangeRate);
+        const gpuWatts = GpuPowerService.available ? GpuPowerService.totalWatts : 0;
+        const screenWatts = Math.max(0, ScreenPowerService.watts);
+        const remainingWatts = Math.max(0, totalWatts - gpuWatts - screenWatts);
+
+        const entries = [];
+        if (gpuWatts > 0.05)
+            entries.push({
+                key: "gpu",
+                appId: "",
+                icon: "auto_awesome_mosaic",
+                name: GpuPowerService.gpus.length === 1 ? GpuPowerService.gpus[0].name : I18n.tr("GPU"),
+                watts: gpuWatts
+            });
+
+        if (screenWatts > 0.05)
+            entries.push({
+                key: "screen",
+                appId: "",
+                icon: "brightness_medium",
+                name: I18n.tr("Display"),
+                watts: screenWatts
+            });
+
+        const procs = (DgopService.allProcesses || []).filter(p => p.cpu > 0.1);
+        for (const p of procs.slice().sort((a, b) => b.cpu - a.cpu).slice(0, 6)) {
+            entries.push({
+                key: "proc:" + (p.command || p.pid),
+                appId: p.command || "",
+                icon: "",
+                name: p.command || I18n.tr("Unknown"),
+                watts: remainingWatts * (p.cpu / 100)
+            });
+        }
+
+        const sorted = entries.sort((a, b) => b.watts - a.watts).slice(0, 6);
+        const maxWatts = sorted.length > 0 ? sorted[0].watts : 0;
+        return sorted.map(e => Object.assign({}, e, {
+                    ratio: maxWatts > 0 ? e.watts / maxWatts : 0
+                }));
+    }
     readonly property var stats: {
         const values = [];
         const health = parseInt(BatteryService.batteryHealth);
@@ -84,13 +133,47 @@ Item {
         BatteryService.removeRef();
     }
 
+    function syncProcessRef(wanted) {
+        if (wanted === processRefHeld)
+            return;
+        processRefHeld = wanted;
+        if (wanted) {
+            DgopService.addRef(["processes"]);
+            return;
+        }
+        DgopService.removeRef(["processes"]);
+    }
+
+    function syncGpuPowerRef(wanted) {
+        if (wanted === gpuPowerRefHeld)
+            return;
+        gpuPowerRefHeld = wanted;
+        if (wanted) {
+            GpuPowerService.addRef();
+            return;
+        }
+        GpuPowerService.removeRef();
+    }
+
     onActiveChanged: {
         syncBatteryRef(active);
         if (active)
             focusTimer.restart();
     }
-    Component.onCompleted: syncBatteryRef(active)
-    Component.onDestruction: syncBatteryRef(false)
+    onPowerConsumersEnabledChanged: {
+        syncProcessRef(powerConsumersEnabled);
+        syncGpuPowerRef(powerConsumersEnabled);
+    }
+    Component.onCompleted: {
+        syncBatteryRef(active);
+        syncProcessRef(powerConsumersEnabled);
+        syncGpuPowerRef(powerConsumersEnabled);
+    }
+    Component.onDestruction: {
+        syncBatteryRef(false);
+        syncProcessRef(false);
+        syncGpuPowerRef(false);
+    }
     Keys.onEscapePressed: event => {
         dismissRequested();
         event.accepted = true;
@@ -273,6 +356,43 @@ Item {
                         valueColor: modelData.color
                         first: index === 0
                         last: index === root.stats.length - 1
+                    }
+                }
+            }
+
+            DCard {
+                width: parent.width
+                height: consumersColumn.implicitHeight + pad * 2
+                restRadius: Theme.cornerRadiusL
+                visible: root.powerConsumers.length > 0
+
+                Column {
+                    id: consumersColumn
+                    width: parent.width
+                    spacing: Theme.spacingS
+
+                    StyledText {
+                        width: parent.width
+                        text: I18n.tr("Top processes")
+                        font.pixelSize: Theme.fontSizeSmall
+                        font.weight: Theme.fontWeightMedium
+                        color: Theme.primary
+                    }
+
+                    Column {
+                        width: parent.width
+                        spacing: Theme.spacingS
+
+                        Repeater {
+                            model: ScriptModel {
+                                values: root.powerConsumers
+                                objectProp: "key"
+                            }
+
+                            PowerConsumerRow {
+                                width: parent.width
+                            }
+                        }
                     }
                 }
             }
@@ -587,6 +707,81 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
             }
+        }
+    }
+
+    component PowerConsumerRow: Item {
+        id: prow
+
+        required property var modelData
+        required property int index
+
+        height: Theme.iconSizeLarge
+
+        CcAppIcon {
+            id: prowIcon
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            visible: prow.modelData.appId !== ""
+            appId: prow.modelData.appId
+            iconSize: Theme.iconSizeLarge
+        }
+
+        DIcon {
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            visible: prow.modelData.appId === ""
+            name: prow.modelData.icon
+            size: Theme.iconSizeLarge
+            color: Theme.onSurfaceVariant
+        }
+
+        Column {
+            id: prowText
+            anchors.left: prowIcon.right
+            anchors.leftMargin: Theme.spacingM
+            anchors.right: prowWatts.left
+            anchors.rightMargin: Theme.spacingM
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Theme.spacingXXS
+
+            StyledText {
+                width: parent.width
+                text: prow.modelData.name
+                font.pixelSize: Theme.fontSizeMedium
+                color: Theme.onSurface
+                elide: Text.ElideRight
+            }
+
+            Rectangle {
+                width: parent.width
+                height: Theme.dividerWidth * 2
+                radius: Theme.fullRadius(width, height)
+                color: Theme.withAlpha(Theme.onSurface, Theme.stateLayerFocus)
+
+                Rectangle {
+                    width: parent.width * prow.modelData.ratio
+                    height: parent.height
+                    radius: parent.radius
+                    color: Theme.primary
+
+                    Behavior on width {
+                        enabled: root.active
+                        NumberAnimation {
+                            duration: Theme.mediumDuration
+                        }
+                    }
+                }
+            }
+        }
+
+        StyledText {
+            id: prowWatts
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            text: prow.modelData.watts.toFixed(1) + " W"
+            font.pixelSize: Theme.fontSizeMedium
+            color: Theme.onSurfaceVariant
         }
     }
 

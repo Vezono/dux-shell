@@ -272,6 +272,7 @@ Item {
         ThemeAutoService.active;
         WellbeingService.tracking;
         BreakReminderService.enabled;
+        ScreenPowerService.sampling;
     }
 
     Loader {
