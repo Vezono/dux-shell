@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Common
+import "../../Common/WidgetLayoutKeys.js" as LayoutKeys
 
 QtObject {
     id: root
@@ -17,6 +18,10 @@ QtObject {
     readonly property string screenKey: SettingsData.getScreenDisplayName(screen)
     readonly property string positionKey: syncPositionAcrossScreens ? "_synced" : screenKey
     readonly property var storedPositions: SessionData.desktopWidgetInstancePositions[instanceId] ?? null
+
+    readonly property string wallpaperPath: lockScreen ? "" : SessionData.getMonitorWallpaper(screen?.name ?? "")
+    readonly property var lookupKeys: LayoutKeys.lookupKeys(positionKey, SettingsData.desktopWidgetLayoutScope, wallpaperPath)
+    readonly property string saveKey: LayoutKeys.saveKey(positionKey, SettingsData.desktopWidgetLayoutScope, wallpaperPath)
     readonly property var anchorKeys: ({
             x: "anchorX",
             y: "anchorY"
@@ -28,7 +33,7 @@ QtObject {
     function storedGeometry(key) {
         if (!isInstance)
             return undefined;
-        return storedPositions?.[positionKey]?.[key];
+        return LayoutKeys.storedValue(storedPositions, lookupKeys, key);
     }
 
     function anchoredPosition(anchor, offset, extent, size) {
@@ -113,10 +118,10 @@ QtObject {
         dragOverrideH = -1;
     }
 
-    function saveGeometry(updates) {
+    function saveGeometry(updates, key = saveKey) {
         if (!isInstance)
             return;
-        SessionData.updateDesktopWidgetInstancePosition(instanceId, positionKey, updates);
+        SessionData.updateDesktopWidgetInstancePosition(instanceId, key, updates);
     }
 
     // Nearest of start edge, center and end edge wins, so a widget dropped near the right grows leftward.
@@ -139,7 +144,7 @@ QtObject {
         return position;
     }
 
-    function savePosition(finalX, finalY) {
+    function savePosition(finalX, finalY, key = saveKey) {
         const anchorX = anchorFor(finalX, screenWidth, widgetWidth);
         const anchorY = anchorFor(finalY, screenHeight, widgetHeight);
         const offsetX = anchoredOffset(anchorX, finalX, screenWidth, widgetWidth);
@@ -149,28 +154,28 @@ QtObject {
             y: syncPositionAcrossScreens ? offsetY / screenHeight : offsetY,
             anchorX: anchorX === "start" ? undefined : anchorX,
             anchorY: anchorY === "start" ? undefined : anchorY
-        });
+        }, key);
     }
 
-    function saveSize(finalW, finalH) {
+    function saveSize(finalW, finalH, key = saveKey) {
         const sizeVal = forceSquare ? Math.max(finalW, finalH) : finalW;
         saveGeometry({
             width: sizeVal,
             height: forceSquare ? sizeVal : finalH
-        });
+        }, key);
     }
 
     function saveDefaultGeometry(defaultWidth, defaultHeight) {
         if (!hasSavedSize) {
             const finalW = Math.max(minWidth, Math.min(defaultWidth, screenWidth));
             const finalH = Math.max(minHeight, Math.min(defaultHeight, screenHeight));
-            saveSize(finalW, finalH);
+            saveSize(finalW, finalH, positionKey);
         }
         if (hasSavedPosition)
             return;
         const finalX = Math.max(0, Math.min(screenWidth / 2 - widgetWidth / 2, screenWidth - widgetWidth));
         const finalY = Math.max(0, Math.min(screenHeight / 2 - widgetHeight / 2, screenHeight - widgetHeight));
-        savePosition(finalX, finalY);
+        savePosition(finalX, finalY, positionKey);
     }
 
     function dragMoveTo(startX, startY, dx, dy) {

@@ -6,6 +6,7 @@ import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
 import qs.Modules.Settings.Widgets
+import "../../Common/WidgetLayoutKeys.js" as LayoutKeys
 
 Item {
     id: root
@@ -28,6 +29,18 @@ Item {
 
         coordinateItem: root
         onTransferred: (source, sourceIndex, target, targetIndex) => SettingsData.moveDesktopWidgetInstanceToGroup(source.model[sourceIndex].id, target.groupKey || null, targetIndex)
+    }
+
+    function resetWallpaperLayouts() {
+        const folder = SettingsData.desktopWidgetLayoutScope === "folder";
+        const paths = [];
+        const screens = Quickshell.screens;
+        for (let i = 0; i < screens.length; i++) {
+            const path = SessionData.getMonitorWallpaper(screens[i].name);
+            if (path.startsWith("/"))
+                paths.push(folder ? LayoutKeys.folderOf(path) : path);
+        }
+        SessionData.clearDesktopWidgetWallpaperLayouts(paths);
     }
 
     function storageKeyFor(sectionKey) {
@@ -112,6 +125,31 @@ Item {
                     readonly property var values: ["auto", "on", "off"]
                     currentValue: options[Math.max(0, values.indexOf(SettingsData.desktopContextMenu))]
                     onValueChanged: value => SettingsData.set("desktopContextMenu", values[options.indexOf(value)])
+                }
+
+                SettingsDropdownRow {
+                    settingKey: "desktopWidgetLayoutScope"
+                    tags: ["desktop", "widgets", "layout", "position", "wallpaper", "folder"]
+                    text: I18n.tr("Layout per wallpaper", "desktop widget layout scope dropdown title")
+                    description: I18n.tr("Moving a widget saves its spot for the current wallpaper or its folder; the rest keep the shared layout", "desktop widget layout scope dropdown description")
+                    options: [I18n.tr("Shared", "desktop widget layout scope option"), I18n.tr("Per folder", "desktop widget layout scope option"), I18n.tr("Per wallpaper", "desktop widget layout scope option")]
+                    readonly property var values: ["shared", "folder", "wallpaper"]
+                    currentValue: options[Math.max(0, values.indexOf(SettingsData.desktopWidgetLayoutScope))]
+                    onValueChanged: value => SettingsData.set("desktopWidgetLayoutScope", values[options.indexOf(value)])
+                }
+
+                SettingsRow {
+                    visible: SettingsData.desktopWidgetLayoutScope !== "shared"
+                    title: SettingsData.desktopWidgetLayoutScope === "folder" ? I18n.tr("Current folder layout", "settings row title, desktop widget positions saved for the wallpaper folder") : I18n.tr("Current wallpaper layout", "settings row title, desktop widget positions saved for the wallpaper")
+                    subtitle: I18n.tr("Puts the widgets back to the shared layout here", "desktop widget layout reset description")
+
+                    DButton {
+                        anchors.verticalCenter: parent.verticalCenter
+                        buttonHeight: Theme.buttonHeightXS
+                        text: I18n.tr("Reset")
+                        variant: "tonal"
+                        onClicked: root.resetWallpaperLayouts()
+                    }
                 }
             }
         }

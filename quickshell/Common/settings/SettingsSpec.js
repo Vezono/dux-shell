@@ -1859,6 +1859,9 @@ var LOCAL_SPEC = {
     desktopWidgetGroups: {
         def: []
     },
+    desktopWidgetLayoutScope: {
+        def: "shared"
+    },
     desktopContextMenu: {
         def: "auto"
     },

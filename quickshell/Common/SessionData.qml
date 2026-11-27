@@ -12,6 +12,7 @@ import "../DCommon/Common/MaterialWallpaper.js" as MaterialWallpaper
 import "settings/SessionStore.js" as Store
 import "WallpaperTransitions.js" as Transitions
 import "settings/AppFolders.js" as AppFolders
+import "WidgetLayoutKeys.js" as LayoutKeys
 import "settings/DockPins.js" as DockPins
 import "../DCommon/Common/settings/SpecUtil.js" as SpecUtil
 
@@ -756,7 +757,7 @@ Singleton {
 
     function syncDesktopWidgetPositionToAllScreens(instanceId) {
         const positions = desktopWidgetInstancePositions[instanceId] || {};
-        const screenKeys = Object.keys(positions).filter(k => k !== "_synced");
+        const screenKeys = Object.keys(positions).filter(k => k !== "_synced" && !LayoutKeys.isWallpaperKey(k));
         if (screenKeys.length === 0)
             return;
         const sourcePos = positions[screenKeys[0]];
@@ -842,6 +843,23 @@ Singleton {
             return;
         const updated = JSON.parse(JSON.stringify(desktopWidgetInstancePositions));
         delete updated[instanceId];
+        desktopWidgetInstancePositions = updated;
+        saveSettings();
+    }
+
+    function clearDesktopWidgetWallpaperLayouts(paths) {
+        const updated = JSON.parse(JSON.stringify(desktopWidgetInstancePositions));
+        let changed = false;
+        for (const instanceId in updated) {
+            for (const key in updated[instanceId]) {
+                if (!LayoutKeys.isWallpaperKey(key) || !paths.includes(key.substring(key.indexOf("|") + 1)))
+                    continue;
+                delete updated[instanceId][key];
+                changed = true;
+            }
+        }
+        if (!changed)
+            return;
         desktopWidgetInstancePositions = updated;
         saveSettings();
     }
