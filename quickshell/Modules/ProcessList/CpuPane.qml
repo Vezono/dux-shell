@@ -100,7 +100,7 @@ DevicePane {
         },
         {
             label: I18n.tr("Uptime"),
-            value: DgopService.uptime ? DgopService.uptime.slice(3) : null
+            value: DgopService.uptime ? DgopService.uptime : null
         },
         {
             advanced: true,
