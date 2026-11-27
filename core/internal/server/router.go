@@ -18,6 +18,7 @@ import (
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/fcitx5"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/freedesktop"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/globalshortcuts"
+	"github.com/duxlabs-dev/dux-shell/core/internal/server/gpupower"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/location"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/loginctl"
 	serverLyrics "github.com/duxlabs-dev/dux-shell/core/internal/server/lyrics"
@@ -183,6 +184,8 @@ func newRequestMux(readiness *systemd.Readiness) *ipc.Mux {
 		}
 		cups.HandleRequest(conn, req, mgr)
 	}))
+
+	mux.HandlePrefix("gpupower.", requestHandler(gpupower.HandleRequest))
 
 	mux.HandlePrefix("tailscale.", requestHandler(func(conn *ipc.ConnWriter, req ipc.Request) {
 		if tailscaleManager == nil {

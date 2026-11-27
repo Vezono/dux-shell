@@ -25,6 +25,7 @@ import (
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/evdev"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/freedesktop"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/globalshortcuts"
+	"github.com/duxlabs-dev/dux-shell/core/internal/server/gpupower"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/location"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/loginctl"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/network"
@@ -514,6 +515,10 @@ func getCapabilities() Capabilities {
 
 	if cupsAvailable() {
 		caps = append(caps, "cups")
+	}
+
+	if gpupower.Available() {
+		caps = append(caps, "gpupower")
 	}
 
 	if tailscaleManager != nil && tailscaleManager.IsAvailable() {
