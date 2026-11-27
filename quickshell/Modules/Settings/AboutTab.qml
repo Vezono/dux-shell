@@ -279,6 +279,12 @@ Item {
                 }
 
                 SettingsRow {
+                    visible: DMSService.gitAhead !== "" || DMSService.gitBehind !== ""
+                    title: I18n.tr("Git", "about page card title, commits ahead/behind the build's upstream branch")
+                    trailingBadge: I18n.tr("+%1 / -%2", "about page badge, %1 is commits ahead of upstream, %2 is commits behind").arg(DMSService.gitAhead).arg(DMSService.gitBehind)
+                }
+
+                SettingsRow {
                     title: "API"
                     trailingBadge: `v${DMSService.apiVersion}`
                 }

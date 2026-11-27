@@ -16,6 +16,8 @@ Singleton {
     property var capabilities: []
     property int apiVersion: 0
     property string cliVersion: ""
+    property string gitAhead: ""
+    property string gitBehind: ""
     readonly property int expectedApiVersion: 1
     property var availablePlugins: []
     property var installedPlugins: []
@@ -282,6 +284,8 @@ Singleton {
         if (service === "server") {
             apiVersion = data.apiVersion || 0;
             cliVersion = data.cliVersion || "";
+            gitAhead = data.gitAhead || "";
+            gitBehind = data.gitBehind || "";
             capabilities = data.capabilities || [];
 
             log.info("Connected (API v" + apiVersion + ", CLI " + cliVersion + ") -", JSON.stringify(capabilities));

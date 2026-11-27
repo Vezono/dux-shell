@@ -49,6 +49,13 @@ const APIVersion = 45
 
 var CLIVersion = "dev"
 
+// GitAhead/GitBehind are baked in at build time (see core/Makefile) from
+// `git rev-list --left-right --count HEAD...@{upstream}` against the
+// checkout that produced this binary. Empty when no upstream was configured
+// at build time.
+var GitAhead = ""
+var GitBehind = ""
+
 type Capabilities struct {
 	Capabilities []string `json:"capabilities"`
 }
@@ -56,6 +63,8 @@ type Capabilities struct {
 type ServerInfo struct {
 	APIVersion   int      `json:"apiVersion"`
 	CLIVersion   string   `json:"cliVersion,omitempty"`
+	GitAhead     string   `json:"gitAhead,omitempty"`
+	GitBehind    string   `json:"gitBehind,omitempty"`
 	Capabilities []string `json:"capabilities"`
 }
 
@@ -575,6 +584,8 @@ func getServerInfo() ServerInfo {
 	return ServerInfo{
 		APIVersion:   APIVersion,
 		CLIVersion:   CLIVersion,
+		GitAhead:     GitAhead,
+		GitBehind:    GitBehind,
 		Capabilities: getCapabilities().Capabilities,
 	}
 }

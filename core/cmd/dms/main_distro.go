@@ -13,6 +13,8 @@ import (
 )
 
 var Version = "dev"
+var GitAhead = ""
+var GitBehind = ""
 
 func init() {
 	authCmd.AddCommand(authSyncCmd, authResolveLockCmd, authListServicesCmd, authValidateCmd)

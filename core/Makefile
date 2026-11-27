@@ -19,7 +19,14 @@ VERSION?=$(BASE_VERSION)+git$(COMMIT_COUNT).$(COMMIT_HASH)
 BUILD_TIME?=$(shell date -u '+%Y-%m-%d_%H:%M:%S')
 COMMIT?=$(COMMIT_HASH)
 
-BUILD_LDFLAGS=-ldflags='-s -w -X main.Version=$(VERSION) -X main.buildTime=$(BUILD_TIME) -X main.commit=$(COMMIT)'
+# Commits ahead/behind the upstream tracking branch at build time (empty if
+# no upstream is configured). Lets the About page show how stale this build
+# is relative to the remote it was built against.
+GIT_AHEAD_BEHIND=$(shell git rev-list --left-right --count HEAD...@{upstream} 2>/dev/null)
+GIT_AHEAD?=$(word 1,$(GIT_AHEAD_BEHIND))
+GIT_BEHIND?=$(word 2,$(GIT_AHEAD_BEHIND))
+
+BUILD_LDFLAGS=-ldflags='-s -w -X main.Version=$(VERSION) -X main.buildTime=$(BUILD_TIME) -X main.commit=$(COMMIT) -X main.GitAhead=$(GIT_AHEAD) -X main.GitBehind=$(GIT_BEHIND)'
 
 # Architecture to build for dist target (amd64, arm64, or all)
 ARCH ?= all

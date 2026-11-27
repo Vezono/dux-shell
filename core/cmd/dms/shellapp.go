@@ -61,6 +61,8 @@ func (b *dmsBackend) Done() <-chan error { return b.done }
 
 func bootBackend(ctx context.Context) (shellapp.Backend, error) {
 	server.CLIVersion = Version
+	server.GitAhead = GitAhead
+	server.GitBehind = GitBehind
 
 	srv := server.New()
 	if err := srv.Listen(); err != nil {

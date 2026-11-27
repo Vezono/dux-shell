@@ -276,6 +276,8 @@ func parseBaseVersion(raw string) string {
 
 func startDebugServer() error {
 	server.CLIVersion = Version
+	server.GitAhead = GitAhead
+	server.GitBehind = GitBehind
 	return server.Start(true)
 }
 
