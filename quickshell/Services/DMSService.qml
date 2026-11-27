@@ -79,7 +79,6 @@ Singleton {
     signal wellbeingStateUpdate(var data)
     signal globalShortcutsStateUpdate(var data)
     signal filesEvent(var data)
-    signal googlecalendarStateUpdate(var data)
 
     property bool capsLockState: false
     property bool numLockState: false
@@ -380,8 +379,6 @@ Singleton {
             globalShortcutsStateUpdate(data);
         } else if (service === "files") {
             filesEvent(data);
-        } else if (service === "googlecalendar") {
-            googlecalendarStateUpdate(data);
         }
     }
 

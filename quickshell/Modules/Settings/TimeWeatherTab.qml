@@ -397,6 +397,90 @@ Item {
 
         SettingsDeferred {
             SettingsCard {
+                tab: "time"
+                title: I18n.tr("Dux Calendar")
+                settingKey: "dankCalendarSettings"
+                iconName: "event_available"
+                tags: ["calendar", "dankcalendar", "dcal", "accounts", "sync"]
+
+                StyledText {
+                    width: parent.width
+                    text: I18n.tr("Connected accounts sync automatically. Add or remove accounts from the Dux Calendar app.")
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.surfaceVariantText
+                    wrapMode: Text.WordWrap
+                }
+
+                Item {
+                    width: parent.width
+                    height: Theme.spacingS
+                }
+
+                Column {
+                    width: parent.width
+                    spacing: Theme.spacingXS
+                    visible: CalendarService.accounts.length > 0
+
+                    Repeater {
+                        model: CalendarService.accounts
+
+                        delegate: Rectangle {
+                            width: parent.width
+                            height: 48
+                            radius: Theme.cornerRadius
+                            color: Theme.floatingWindowFieldColor
+
+                            Row {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.leftMargin: Theme.spacingM
+                                anchors.rightMargin: Theme.spacingM
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: Theme.spacingM
+
+                                DIcon {
+                                    name: modelData.needsReauth ? "warning" : "event_available"
+                                    size: Theme.iconSizeSmall
+                                    color: modelData.needsReauth ? Theme.error : Theme.primary
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+
+                                StyledText {
+                                    text: modelData.displayName || modelData.id
+                                    font.pixelSize: Theme.fontSizeMedium
+                                    color: Theme.surfaceText
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+
+                                StyledText {
+                                    text: modelData.needsReauth ? I18n.tr("Needs re-authentication") : modelData.kind
+                                    font.pixelSize: Theme.fontSizeSmall
+                                    color: modelData.needsReauth ? Theme.error : Theme.surfaceVariantText
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Row {
+                    width: parent.width
+                    spacing: Theme.spacingS
+                    visible: !CalendarService.dankConnected && CalendarService.dankBinaryExists
+
+                    DButton {
+                        text: I18n.tr("Launch Dux Calendar")
+                        buttonHeight: Theme.buttonHeightXS
+                        backgroundColor: Theme.primary
+                        textColor: Theme.onPrimary
+                        onClicked: CalendarService.launchDux Calendar()
+                    }
+                }
+            }
+        }
+
+        SettingsDeferred {
+            SettingsCard {
                 SettingsNavRow {
                     tab: "time"
                     settingKey: "weather"

@@ -26,6 +26,7 @@ Item {
     property string flatpakId: ""
 
     property var calendars: []
+    property var accounts: []
     property var events: []
     property var eventsByDate: ({})
     property var tasks: []
@@ -161,6 +162,7 @@ Item {
                 root.connected = true;
                 subscribeSocket.connected = true;
                 root.log.info("connected to dankcal:", root.socketPath);
+                root.refreshAccounts();
                 root.refreshCalendars();
                 root.reloadEvents();
                 root.reloadTasks();
@@ -279,6 +281,7 @@ Item {
     function _handleEvent(event) {
         switch (event.event) {
         case "accounts":
+            refreshAccounts();
         case "calendars":
             refreshCalendars();
             refreshDebounce.restart();
@@ -314,6 +317,16 @@ Item {
         if (callback)
             pendingRequests[id] = callback;
         requestSocket.send(req);
+    }
+
+    function refreshAccounts() {
+        sendRequest("accounts.list", null, response => {
+            if (response.error) {
+                lastError = response.error;
+                return;
+            }
+            accounts = response.result || [];
+        });
     }
 
     function refreshCalendars() {
@@ -525,6 +538,21 @@ Item {
                 reloadEvents();
             if (callback)
                 callback(response);
+        });
+    }
+
+    // response: "accept" | "decline" | "tentative"
+    function rsvp(id, response, callback) {
+        sendRequest("events.rsvp", {
+            "id": id,
+            "response": response
+        }, result => {
+            if (result.error)
+                lastError = result.error;
+            else
+                reloadEvents();
+            if (callback)
+                callback(result);
         });
     }
 

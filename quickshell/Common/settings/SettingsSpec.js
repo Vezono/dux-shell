@@ -519,9 +519,6 @@ var LOCAL_SPEC = {
     defaultTaskCalendarId: {
         def: ""
     },
-    googleCalendarClientId: {
-        def: ""
-    },
     audioShowStreamDevices: {
         def: false
     },
