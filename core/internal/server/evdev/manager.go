@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/duxlabs-dev/dux-shell/core/internal/log"
@@ -42,6 +43,19 @@ type Manager struct {
 	closeChan      chan struct{}
 	closeOnce      sync.Once
 	watcher        *fsnotify.Watcher
+	keyHook        atomic.Pointer[KeyHook]
+}
+
+// KeyHook receives every key press, release and repeat from every keyboard, on the device's reader goroutine.
+type KeyHook func(code uint16, value int32)
+
+// SetKeyHook installs the key tap, or removes it with nil. Reading raw keys costs nothing while it is unset.
+func (m *Manager) SetKeyHook(hook KeyHook) {
+	if hook == nil {
+		m.keyHook.Store(nil)
+		return
+	}
+	m.keyHook.Store(&hook)
 }
 
 func NewManager() (*Manager, error) {
@@ -298,6 +312,12 @@ func (m *Manager) monitorDevice(device EvdevDevice, deviceIndex int) {
 
 		if event == nil {
 			continue
+		}
+
+		if event.Type == evKeyType {
+			if hook := m.keyHook.Load(); hook != nil {
+				(*hook)(uint16(event.Code), event.Value)
+			}
 		}
 
 		if event.Type == evKeyType && (event.Code == keyCapslockKey || event.Code == keyNumlockKey) && event.Value == keyStateOn {

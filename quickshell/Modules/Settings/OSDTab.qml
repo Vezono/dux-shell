@@ -176,6 +176,14 @@ Item {
                 }
 
                 EventTile {
+                    settingKey: "osdDeadKeyEnabled"
+                    kind: "deadKey"
+                    iconName: "keyboard_alt"
+                    visible: DeadKeyService.available
+                    text: I18n.tr("Dead keys", "OSD toggle for the pending accent key indicator")
+                }
+
+                EventTile {
                     settingKey: "osdKeyboardLayoutEnabled"
                     kind: "keyboardLayout"
                     iconName: "keyboard"

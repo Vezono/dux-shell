@@ -21,6 +21,7 @@ import (
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/clipboard"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/cups"
 	serverDbus "github.com/duxlabs-dev/dux-shell/core/internal/server/dbus"
+	"github.com/duxlabs-dev/dux-shell/core/internal/server/deadkeys"
 	serverDgop "github.com/duxlabs-dev/dux-shell/core/internal/server/dgop"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/evdev"
 	"github.com/duxlabs-dev/dux-shell/core/internal/server/freedesktop"
@@ -46,7 +47,7 @@ import (
 	"github.com/spf13/afero"
 )
 
-const APIVersion = 45
+const APIVersion = 46
 
 var CLIVersion = "dev"
 
@@ -85,6 +86,7 @@ var tailscaleManager *tailscale.Manager
 var brightnessManager *brightness.Manager
 var wlrOutputManager *wlroutput.Manager
 var evdevManager *evdev.Manager
+var deadkeysManager *deadkeys.Manager
 var rfkillManager *rfkill.Manager
 var clipboardManager *clipboard.Manager
 var dbusManager *serverDbus.Manager
@@ -319,6 +321,30 @@ func InitializeEvdevManager() error {
 	return nil
 }
 
+func InitializeDeadkeysManager() error {
+	if evdevManager == nil {
+		return fmt.Errorf("evdev manager not initialized")
+	}
+
+	if wlContext == nil {
+		ctx, err := wlcontext.New()
+		if err != nil {
+			return err
+		}
+		wlContext = ctx
+	}
+
+	manager, err := deadkeys.NewManager(evdevManager, wlContext)
+	if err != nil {
+		return err
+	}
+
+	deadkeysManager = manager
+
+	log.Info("Dead keys manager initialized")
+	return nil
+}
+
 func InitializeRfkillManager() error {
 	manager, err := rfkill.InitializeManager()
 	if err != nil {
@@ -535,6 +561,10 @@ func getCapabilities() Capabilities {
 
 	if evdevManager != nil {
 		caps = append(caps, "evdev")
+	}
+
+	if deadkeysManager != nil {
+		caps = append(caps, "deadkeys")
 	}
 
 	if rfkillManager != nil {
@@ -805,6 +835,15 @@ func handleSubscribe(ctx context.Context, conn *ipc.ConnWriter, req ipc.Request)
 		}, mgr.GetState)
 	}
 
+	if shouldSubscribe("deadkeys") && deadkeysManager != nil {
+		mgr := deadkeysManager
+		id := clientID + "-deadkeys"
+		source := mgr.Subscribe(id)
+		forwardSubscription(&wg, eventChan, stopChan, "deadkeys", source, func() {
+			mgr.Unsubscribe(id, source)
+		}, mgr.GetState)
+	}
+
 	if shouldSubscribe("rfkill") && rfkillManager != nil {
 		mgr := rfkillManager
 		id := clientID + "-rfkill"
@@ -962,6 +1001,9 @@ func cleanupManagers() {
 	}
 	if wlrOutputManager != nil {
 		wlrOutputManager.Close()
+	}
+	if deadkeysManager != nil {
+		deadkeysManager.Close()
 	}
 	if evdevManager != nil {
 		evdevManager.Close()
@@ -1237,6 +1279,8 @@ func (s *Server) Serve(printDocs bool) error {
 		log.Info("Evdev:")
 		log.Info(" evdev.getState                        - Get current evdev state (caps lock)")
 		log.Info(" evdev.subscribe                       - Subscribe to evdev state changes (streaming)")
+		log.Info(" deadkeys.getState                     - Get the pending dead key or compose sequence")
+		log.Info(" deadkeys.setEnabled                   - Start or stop decoding dead keys (enabled, locale)")
 		log.Info("Clipboard:")
 		log.Info(" clipboard.getState                    - Get clipboard state (enabled, revision, historyCount, pinnedCount, current)")
 		log.Info(" clipboard.getHistory                  - Get clipboard history with previews")
@@ -1476,9 +1520,14 @@ func (s *Server) Serve(printDocs bool) error {
 	go func() {
 		if err := InitializeEvdevManager(); err != nil {
 			log.Debugf("Evdev manager unavailable: %v", err)
-		} else {
-			notifyCapabilityChange()
+			return
 		}
+		notifyCapabilityChange()
+		if err := InitializeDeadkeysManager(); err != nil {
+			log.Debugf("Dead keys manager unavailable: %v", err)
+			return
+		}
+		notifyCapabilityChange()
 	}()
 
 	go func() {

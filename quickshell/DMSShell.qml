@@ -272,6 +272,7 @@ Item {
         ThemeAutoService.active;
         WellbeingService.tracking;
         BreakReminderService.enabled;
+        DeadKeyService.wanted;
         ScreenPowerService.sampling;
     }
 
@@ -1412,6 +1413,12 @@ Item {
                     model: SettingsData.osdNumLockEnabled ? root.legacySystemLevelOsdScreens : []
 
                     delegate: NumLockOSD {}
+                }
+
+                Variants {
+                    model: DeadKeyService.wanted ? root.legacySystemLevelOsdScreens : []
+
+                    delegate: DeadKeyOSD {}
                 }
 
                 Variants {

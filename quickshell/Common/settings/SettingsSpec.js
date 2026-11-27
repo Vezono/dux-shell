@@ -1659,6 +1659,9 @@ var LOCAL_SPEC = {
     osdNumLockEnabled: {
         def: true
     },
+    osdDeadKeyEnabled: {
+        def: false
+    },
     osdKeyboardLayoutEnabled: {
         def: false
     },
