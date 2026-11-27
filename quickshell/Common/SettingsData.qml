@@ -851,6 +851,7 @@ Singleton {
     property string launchPrefix: Spec.SPEC.launchPrefix.def
 
     property bool syncModeWithPortal: Spec.SPEC.syncModeWithPortal.def
+    property string ovpnSecDirectory: Spec.SPEC.ovpnSecDirectory.def
     property bool terminalsAlwaysDark: Spec.SPEC.terminalsAlwaysDark.def
     property int terminalOpacity: Spec.SPEC.terminalOpacity.def
     property string terminalPalette: Spec.SPEC.terminalPalette.def

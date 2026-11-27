@@ -1355,6 +1355,9 @@ var LOCAL_SPEC = {
     syncModeWithPortal: {
         def: true
     },
+    ovpnSecDirectory: {
+        def: "~/Documents/ovpn"
+    },
     terminalsAlwaysDark: {
         def: false,
         onChange: "regenSystemThemes"

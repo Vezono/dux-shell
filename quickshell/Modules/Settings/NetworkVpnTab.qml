@@ -5,6 +5,7 @@ import qs.Common
 import qs.Modules.ControlCenter.Details
 import qs.Modules.Network
 import qs.Modules.Settings.Widgets
+import qs.Modals
 import qs.Modals.Common
 import qs.Services
 import qs.DCommon.Widgets
@@ -19,10 +20,22 @@ Item {
 
     Component.onCompleted: {
         NetworkService.addRef();
+        OvpnSecService.refresh();
     }
 
     Component.onDestruction: {
         NetworkService.removeRef();
+    }
+
+    OvpnCredentialsModal {
+        id: ovpnCredentialsModal
+    }
+
+    Connections {
+        target: OvpnSecService
+        function onCredentialsRequested(name) {
+            ovpnCredentialsModal.showFor(name, true);
+        }
     }
 
     SettingsPage {
@@ -109,6 +122,39 @@ Item {
                         danger: true,
                         onConfirm: () => VPNService.deleteVpn(modelData.uuid)
                     })
+                }
+            }
+        }
+
+        SettingsCard {
+            visible: OvpnSecService.scriptAvailable
+            iconName: "vpn_lock"
+            title: I18n.tr("OpenVPN files")
+            settingKey: "networkOvpnSec"
+            tags: ["vpn", "openvpn", "ovpn", "ovpn-sec", "keyring"]
+
+            SettingsTextFieldRow {
+                leftIconName: "folder"
+                text: I18n.tr("Folder")
+                description: I18n.tr("Connected with the ovpn-sec script; credentials are kept in the keyring")
+                value: SettingsData.ovpnSecDirectory
+                onEditingFinished: value => {
+                    SettingsData.set("ovpnSecDirectory", value.trim());
+                    OvpnSecService.scan();
+                }
+            }
+
+            Repeater {
+                model: ScriptModel {
+                    values: OvpnSecService.files
+                    objectProp: "name"
+                }
+
+                OvpnFileDelegate {
+                    required property var modelData
+
+                    file: modelData
+                    onCredentialsRequested: ovpnCredentialsModal.showFor(modelData.name, false)
                 }
             }
         }

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.Common
+import qs.Modals
 import qs.Modals.Common
 import qs.Modules.ControlCenter
 import qs.Modules.ControlCenter.Widgets
@@ -22,7 +23,17 @@ Item {
 
     readonly property string title: I18n.tr("VPN", "virtual private network, widget and page title")
     readonly property bool fillsParent: listHeight <= 0
-    readonly property bool hasProfiles: DMSNetworkService.profiles.length > 0
+    readonly property var ovpnEntries: OvpnSecService.scriptAvailable ? OvpnSecService.files.map(f => ({
+                uuid: "ovpn:" + f.name,
+                ovpn: true,
+                file: f
+            })) : []
+    readonly property var entries: DMSNetworkService.profiles.concat(ovpnEntries)
+    readonly property bool hasProfiles: entries.length > 0
+    readonly property var activeNames: (DMSNetworkService.connected ? DMSNetworkService.activeNames || [] : []).concat(OvpnSecService.connectedNames)
+    readonly property bool anyActive: activeNames.length > 0
+
+    Component.onCompleted: OvpnSecService.refresh()
 
     readonly property Item headerActions: Row {
         spacing: Theme.spacingS
@@ -54,6 +65,11 @@ Item {
             PopoutService.closeControlCenter();
     }
 
+    function askCredentials(name, connectAfterSave) {
+        credentialsLoader.active = true;
+        credentialsLoader.item?.showFor(name, connectAfterSave);
+    }
+
     function confirmDelete(profile) {
         deleteConfirmLoader.active = true;
         const confirm = deleteConfirmLoader.item;
@@ -75,6 +91,19 @@ Item {
     }
 
     Loader {
+        id: credentialsLoader
+        active: false
+        sourceComponent: OvpnCredentialsModal {}
+    }
+
+    Connections {
+        target: OvpnSecService
+        function onCredentialsRequested(name) {
+            root.askCredentials(name, true);
+        }
+    }
+
+    Loader {
         id: deleteConfirmLoader
         active: false
         sourceComponent: ConfirmModal {}
@@ -92,11 +121,11 @@ Item {
 
             CcListRow {
                 iconName: "vpn_key"
-                iconColor: DMSNetworkService.connected ? Theme.primary : Theme.surfaceText
+                iconColor: root.anyActive ? Theme.primary : Theme.surfaceText
                 title: {
-                    if (!DMSNetworkService.connected)
+                    if (!root.anyActive)
                         return I18n.tr("Active: None");
-                    const names = DMSNetworkService.activeNames || [];
+                    const names = root.activeNames;
                     if (names.length <= 1)
                         return I18n.tr("Active: %1", "vpn status line, %1 is the active connection name").arg(names[0] || "VPN");
                     return I18n.tr("Active: %1 +%2", "vpn status, %1 is a connection name, %2 counts the others").arg(names[0]).arg(names.length - 1);
@@ -104,7 +133,7 @@ Item {
 
                 DButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: DMSNetworkService.connected
+                    visible: root.anyActive
                     buttonHeight: Theme.buttonHeightXS
                     iconName: "link_off"
                     iconSize: Theme.iconSizeSmall
@@ -112,7 +141,11 @@ Item {
                     backgroundColor: Theme.errorHover
                     textColor: Theme.error
                     enabled: !DMSNetworkService.isBusy
-                    onClicked: DMSNetworkService.disconnectAllActive()
+                    onClicked: {
+                        if (DMSNetworkService.connected)
+                            DMSNetworkService.disconnectAllActive();
+                        OvpnSecService.disconnectAll();
+                    }
                 }
             }
         }
@@ -151,33 +184,60 @@ Item {
                 clip: true
 
                 model: ScriptModel {
-                    values: DMSNetworkService.profiles
+                    values: root.entries
                     objectProp: "uuid"
                 }
 
-                delegate: VpnProfileDelegate {
+                delegate: Loader {
+                    id: entryLoader
+
                     required property var modelData
                     required property int index
 
+                    readonly property real topRadius: index === 0 ? Theme.groupedListOuterRadius : Theme.groupedListInnerRadius
+                    readonly property real bottomRadius: index === vpnListView.count - 1 ? Theme.groupedListOuterRadius : Theme.groupedListInnerRadius
+
                     width: vpnListView.width
-                    profile: modelData
-                    showsEditButton: NetworkService.connectionEditorSupported
-                    onEditRequested: {
-                        root.closeHost();
-                        PopoutService.openConnectionEditor(modelData.uuid, modelData.name);
-                    }
-                    isExpanded: root.expandedUuid === modelData.uuid
-                    topRadius: index === 0 ? Theme.groupedListOuterRadius : Theme.groupedListInnerRadius
-                    bottomRadius: index === vpnListView.count - 1 ? Theme.groupedListOuterRadius : Theme.groupedListInnerRadius
-                    onToggleExpand: {
-                        if (root.expandedUuid === modelData.uuid) {
-                            root.expandedUuid = "";
-                            return;
+                    height: item ? item.height : 0
+                    sourceComponent: modelData.ovpn ? ovpnDelegate : profileDelegate
+
+                    Component {
+                        id: profileDelegate
+
+                        VpnProfileDelegate {
+                            width: entryLoader.width
+                            profile: entryLoader.modelData
+                            showsEditButton: NetworkService.connectionEditorSupported
+                            onEditRequested: {
+                                root.closeHost();
+                                PopoutService.openConnectionEditor(entryLoader.modelData.uuid, entryLoader.modelData.name);
+                            }
+                            isExpanded: root.expandedUuid === entryLoader.modelData.uuid
+                            topRadius: entryLoader.topRadius
+                            bottomRadius: entryLoader.bottomRadius
+                            onToggleExpand: {
+                                if (root.expandedUuid === entryLoader.modelData.uuid) {
+                                    root.expandedUuid = "";
+                                    return;
+                                }
+                                root.expandedUuid = entryLoader.modelData.uuid;
+                                VPNService.getConfig(entryLoader.modelData.uuid);
+                            }
+                            onDeleteRequested: root.confirmDelete(entryLoader.modelData)
                         }
-                        root.expandedUuid = modelData.uuid;
-                        VPNService.getConfig(modelData.uuid);
                     }
-                    onDeleteRequested: root.confirmDelete(modelData)
+
+                    Component {
+                        id: ovpnDelegate
+
+                        OvpnFileDelegate {
+                            width: entryLoader.width
+                            file: entryLoader.modelData.file
+                            topRadius: entryLoader.topRadius
+                            bottomRadius: entryLoader.bottomRadius
+                            onCredentialsRequested: root.askCredentials(entryLoader.modelData.file.name, false)
+                        }
+                    }
                 }
             }
         }
