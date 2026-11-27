@@ -36,6 +36,8 @@ Singleton {
         switch (CompositorService.compositor) {
         case "niri":
             return NiriService.keyboardLayoutNames || [];
+        case "mango":
+            return MangoService.keyboardLayoutNames || [];
         case "hyprland":
             return _polledNames;
         default:
@@ -72,6 +74,8 @@ Singleton {
         switch (CompositorService.compositor) {
         case "niri":
             return NiriService.keyboardLayoutNames.length;
+        case "mango":
+            return MangoService.keyboardLayoutNames.length;
         case "hyprland":
             return _polledCount;
         default:

@@ -57,6 +57,12 @@ Singleton {
     property int tagCount: 9
     property var displayScales: ({})
     property string currentKeyboardLayout: ""
+    // Mango's socket only reports the active layout's display name, not the
+    // configured list. DMS-managed layouts (SettingsData.keyboardLayouts) win when
+    // set; otherwise fall back to the user's own xkb_rules_layout in config.conf
+    // (raw XKB codes, e.g. "us"/"ua" - not display names like niri/aqueous).
+    property var _configKeyboardLayouts: []
+    readonly property var keyboardLayoutNames: SettingsData.keyboardLayouts ? SettingsData.keyboardLayouts.split(",").map(s => s.trim()).filter(s => s.length > 0) : _configKeyboardLayouts
     // Rich client list from `watch all-clients` (mango "clients").
     property var windows: []
 
@@ -71,7 +77,10 @@ Singleton {
         path: CompositorService.isMango ? root.configDir + "/mango/config.conf" : ""
         watchChanges: CompositorService.isMango
         printErrors: false
-        onLoaded: root.confExists = true
+        onLoaded: {
+            root.confExists = true;
+            root._configKeyboardLayouts = root._parseKeyboardLayouts(text());
+        }
         onLoadFailed: error => root.confExists = error !== FileViewError.FileNotFound
         onFileChanged: {
             mangoConfigWatcher.reload();
@@ -84,7 +93,11 @@ Singleton {
         path: CompositorService.isMango ? root.configDir + "/mango/config.toml" : ""
         watchChanges: CompositorService.isMango
         printErrors: false
-        onLoaded: root.tomlExists = true
+        onLoaded: {
+            root.tomlExists = true;
+            if (!root.confExists)
+                root._configKeyboardLayouts = root._parseKeyboardLayouts(text());
+        }
         onLoadFailed: error => root.tomlExists = error !== FileViewError.FileNotFound
         onFileChanged: {
             mangoTomlWatcher.reload();
@@ -493,6 +506,16 @@ Singleton {
     DeferredAction {
         id: inputGenerationAction
         onTriggered: root.doGenerateInputConfig()
+    }
+
+    // Fallback source for keyboardLayoutNames when SettingsData.keyboardLayouts is unset.
+    function _parseKeyboardLayouts(text) {
+        if (!text)
+            return [];
+        const match = text.match(/^\s*xkb_rules_layout\s*=\s*"?([^"\n]+)"?/m);
+        if (!match)
+            return [];
+        return match[1].split(",").map(s => s.trim()).filter(s => s.length > 0);
     }
 
     function handleWatchedConfigChanged() {
